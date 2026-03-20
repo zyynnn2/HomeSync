@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HomeSync - Admin Dashboard</title>
+    <link rel="stylesheet" href="css/dashboard.css">
+    <link rel="stylesheet" href="css/admin-dashboard.css">
+
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.4.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.4.0/firebase-firestore-compat.js"></script>
+</head>
+<body>
+    <!-- Sidebar (UNCHANGED) -->
+    <div class="sidebar">
+        <div class="logo">
+            <span class="logo-home">Home</span><span class="logo-sync">Sync</span>
+        </div>
+
+        <div class="profile-card">
+            <div class="profile-avatar">MS</div>
+            <div class="profile-name">Michael Smith</div>
+            <div class="profile-role">Shop Manager</div>
+        </div>
+
+        <div class="menu-section">
+            <div class="menu-label">Management</div>
+            <div class="menu-item active" onclick="goToPage('admin-dashboard.html')">
+                <span class="menu-icon">📊</span> Dashboard
+            </div>
+            <div class="menu-item" onclick="goToPage('inventory.html')">
+                <span class="menu-icon">📦</span> Inventory
+            </div>
+            <div class="menu-item" onclick="goToPage('order.html')">
+                <span class="menu-icon">📋</span> Orders
+            </div>
+            <div class="menu-item" onclick="goToPage('customer-management.html')">
+                <span class="menu-icon">👥</span> Customers
+            </div>
+        </div>
+
+        
+
+        <button class="sign-out" onclick="goToPage('index.html')">
+            <span>🚪</span> Sign Out
+        </button>
+    </div>
+
+    <!-- Main Container -->
+    <div class="main-container">
+        <div class="content">
+            <div class="header">
+                <h1 class="page-title">Dashboard</h1>
+                <div class="search-cart">
+                    <input type="text" class="search-bar" placeholder="Search...">
+                    <button class="add-product-btn"><span>+</span> Add Product</button>
+                </div>
+            </div>
+
+            <!-- Stats Grid -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <div class="stat-label">Total Products</div>
+                        <div class="stat-icon">📦</div>
+                    </div>
+                    <div class="stat-value" id="total-products">0</div>
+                    <div class="stat-subtext">Active in catalog</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <div class="stat-label">Low Stock Items</div>
+                        <div class="stat-icon">⚠️</div>
+                    </div>
+                    <div class="stat-value" id="low-stock-count">0</div>
+                    <div class="stat-subtext">Need reordering</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <div class="stat-label">Total Customers</div>
+                        <div class="stat-icon">👥</div>
+                    </div>
+                    <div class="stat-value" id="total-customers">0</div>
+                    <div class="stat-subtext">Registered users</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <div class="stat-label">Avg. Order Value</div>
+                        <div class="stat-icon">📊</div>
+                    </div>
+                    <div class="stat-value" id="avg-order-value">₱0</div>
+                    <div class="stat-subtext">Per transaction</div>
+                </div>
+            </div>
+
+            <!-- Low Stock Alert Section -->
+            <div class="low-stock-section">
+                <div class="low-stock-header">
+                    <h2 class="section-title">Low Stock Alert</h2>
+                    <button class="manage-inventory-btn" onclick="goToPage('inventory.html')">Manage Inventory</button>
+                </div>
+
+                <div class="low-stock-table" id="low-stock-table">
+                    <div class="low-stock-header-row">
+                        <div class="low-stock-header-cell">Product</div>
+                        <div class="low-stock-header-cell">SKU</div>
+                        <div class="low-stock-header-cell">Current Stock</div>
+                        <div class="low-stock-header-cell">Min Level</div>
+                        <div class="low-stock-header-cell">Status</div>
+                        <div class="low-stock-header-cell">Action</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+   <script>
+    // Firebase config
+    const firebaseConfig = {
+        apiKey: "AIzaSyCtnRT0ftl4vJgCSRef5RuX8E5BRrW49lc",
+        authDomain: "homesync-aa342.firebaseapp.com",
+        projectId: "homesync-aa342",
+        storageBucket: "homesync-aa342.firebasestorage.app",
+        messagingSenderId: "848700134515",
+        appId: "1:848700134515:web:e8def68b9862a19ebf4606"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    function goToPage(url) {
+        window.location.href = url;
+    }
+
+    // Add Product button
+    document.querySelector('.add-product-btn').addEventListener('click', () => {
+        alert('Add new product form');
+    });
+
+    // Manage Inventory button
+    document.querySelector('.manage-inventory-btn').addEventListener('click', () => {
+        goToPage('inventory.html');
+    });
+
+    // Reorder function
+    function reorderProduct(productId) {
+        const productRef = db.collection('products').doc(productId);
+        productRef.update({ stock: firebase.firestore.FieldValue.increment(10) })
+            .catch(err => console.error(err));
+    }
+
+    // Real-time dashboard update
+    function loadDashboard() {
+        // --- Products ---
+        db.collection('products').onSnapshot(snapshot => {
+            const products = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+            document.getElementById('total-products').textContent = products.length;
+
+            const lowStock = products.filter(p => p.stock <= p.min);
+            document.getElementById('low-stock-count').textContent = lowStock.length;
+
+            // Populate low-stock table
+            const table = document.getElementById('low-stock-table');
+            table.querySelectorAll('.low-stock-row').forEach(r => r.remove());
+
+            lowStock.forEach(p => {
+                const row = document.createElement('div');
+                row.className = 'low-stock-row';
+                row.innerHTML = `
+                    <div class="low-stock-cell product-name">${p.name}</div>
+                    <div class="low-stock-cell sku">${p.sku}</div>
+                    <div class="low-stock-cell stock-number">${p.stock}</div>
+                    <div class="low-stock-cell">${p.min}</div>
+                    <div class="low-stock-cell">
+                        <span class="status-badge ${p.stock <= 0 ? 'status-critical' : 'status-low-stock'}">
+                            ${p.stock <= 0 ? 'Critical' : 'Low Stock'}
+                        </span>
+                    </div>
+                    <div class="low-stock-cell">
+                        <button class="action-btn" onclick="reorderProduct('${p.id}')">Reorder</button>
+                    </div>
+                `;
+                table.appendChild(row);
+            });
+        });
+
+        // --- Users (Total Customers) ---
+        db.collection('users').onSnapshot(snapshot => {
+            document.getElementById('total-customers').textContent = snapshot.size;
+        });
+
+        // --- Average Order Value ---
+        db.collection('orders').onSnapshot(snapshot => {
+            const orders = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+            const avgOrderValue = orders.length
+                ? Math.round(orders.reduce((sum, o) => sum + o.total, 0) / orders.length)
+                : 0;
+            document.getElementById('avg-order-value').textContent = `₱${avgOrderValue}`;
+        });
+    }
+
+    // Initial load
+    loadDashboard();
+</script>
+</body>
+</html>

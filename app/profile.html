@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HomeSync - My Profile</title>
+    <link rel="stylesheet" href="css/dashboard.css">
+    <link rel="stylesheet" href="css/profile.css">
+</head>
+
+<body>
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <div class="logo">
+            <span class="logo-home">Home</span><span class="logo-sync">Sync</span>
+        </div>
+
+        <div class="profile-card">
+            <div class="profile-avatar"></div>
+            <div class="profile-name">Loading...</div>
+            <div class="profile-role">Customer</div>
+        </div>
+
+        <div class="menu-section">
+            <div class="menu-label">Main Menu</div>
+            <div class="menu-item" onclick="goToPage('dashboard.html')">📊 Dashboard</div>
+            <div class="menu-item" onclick="goToPage('product.html')">📦 Products</div>
+            <div class="menu-item" onclick="goToPage('orders.html')">📋 My Orders</div>
+        </div>
+
+        <div class="menu-section">
+            <div class="menu-label">Account</div>
+            <div class="menu-item active">👤 Profile</div>
+            
+        </div>
+
+        <button class="sign-out" onclick="goToPage('index.html')">🚪 Sign Out</button>
+    </div>
+
+    <!-- Main -->
+    <div class="main-container">
+        <div class="content">
+
+            <div class="header">
+                <h1 class="page-title">My Profile</h1>
+            </div>
+
+            <!-- Profile Header -->
+            <div class="profile-header-card">
+                <div class="profile-avatar-large"></div>
+                <div class="profile-info">
+                    <h2 class="profile-name">Loading...</h2>
+                    <p class="profile-email">Loading...</p>
+                    <p class="profile-location">📍 No location set</p>
+                </div>
+                <button id="editBtn" class="edit-btn">Edit Profile</button>
+            </div>
+
+            <!-- Form -->
+            <form class="form-section" id="profileForm">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Full Name</label>
+                        <input type="text" class="form-input" disabled>
+                    </div>
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" class="form-input" disabled>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Phone</label>
+                        <input type="tel" class="form-input" disabled>
+                    </div>
+                    <div class="form-group">
+                        <label>Address</label>
+                        <input type="text" class="form-input" disabled>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>City</label>
+                        <input type="text" class="form-input" disabled>
+                    </div>
+                    <div class="form-group">
+                        <label>Zip Code</label>
+                        <input type="text" class="form-input" disabled>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="save-btn">Save Changes</button>
+                    <button type="button" class="cancel-btn">Cancel</button>
+                </div>
+            </form>
+
+        </div>
+    </div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-app.js";
+import { getFirestore, doc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-auth.js";
+
+const firebaseConfig = {
+    apiKey: "AIzaSyCtnRT0ftl4vJgCSRef5RuX8E5BRrW49lc",
+    authDomain: "homesync-aa342.firebaseapp.com",
+    projectId: "homesync-aa342",
+    storageBucket: "homesync-aa342.firebasestorage.app",
+    messagingSenderId: "848700134515",
+    appId: "1:848700134515:web:e8def68b9862a19ebf4606"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const auth = getAuth(app);
+
+let currentUser;
+let originalData = {};
+
+// LOAD USER
+onAuthStateChanged(auth, async (user) => {
+    if (!user) {
+        alert("Please login!");
+        window.location.href = "login.html";
+        return;
+    }
+
+    currentUser = user;
+
+    const ref = doc(db, "users", user.uid);
+    const snap = await getDoc(ref);
+
+    if (snap.exists()) {
+        const data = snap.data();
+        originalData = data;
+
+        // Sidebar
+        document.querySelector(".sidebar .profile-name").textContent = data.fullname;
+
+        // Header
+        document.querySelector(".profile-header-card .profile-name").textContent = data.fullname;
+        document.querySelector(".profile-email").textContent = data.email || "";
+        document.querySelector(".profile-location").textContent = data.city ? `📍 ${data.city}` : "📍 No location";
+
+        // Inputs
+        const i = document.querySelectorAll(".form-input");
+        i[0].value = data.fullname || "";
+        i[1].value = data.email || "";
+        i[2].value = data.phone || "";
+        i[3].value = data.address || "";
+        i[4].value = data.city || "";
+        i[5].value = data.zip || "";
+    }
+});
+
+// EDIT
+document.getElementById("editBtn").onclick = () => {
+    document.querySelectorAll(".form-input").forEach(i => i.disabled = false);
+};
+
+// SAVE
+document.getElementById("profileForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    const i = document.querySelectorAll(".form-input");
+
+    const updated = {
+        fullname: i[0].value,
+        email: i[1].value,
+        phone: i[2].value,
+        address: i[3].value || "",
+        city: i[4].value || "",
+        zip: i[5].value || ""
+    };
+
+    try {
+        await updateDoc(doc(db, "users", currentUser.uid), updated);
+
+        alert("Profile updated!");
+
+        document.querySelectorAll(".form-input").forEach(i => i.disabled = true);
+
+        // update UI
+        document.querySelector(".sidebar .profile-name").textContent = updated.fullname;
+        document.querySelector(".profile-header-card .profile-name").textContent = updated.fullname;
+        document.querySelector(".profile-email").textContent = updated.email;
+
+        originalData = updated;
+
+    } catch (err) {
+        console.error(err);
+        alert("Update failed!");
+    }
+});
+
+// CANCEL
+document.querySelector(".cancel-btn").onclick = () => {
+    if (!confirm("Discard changes?")) return;
+
+    const i = document.querySelectorAll(".form-input");
+
+    i[0].value = originalData.fullname || "";
+    i[1].value = originalData.email || "";
+    i[2].value = originalData.phone || "";
+    i[3].value = originalData.address || "";
+    i[4].value = originalData.city || "";
+    i[5].value = originalData.zip || "";
+
+    i.forEach(x => x.disabled = true);
+};
+
+// NAV
+window.goToPage = (url) => window.location.href = url;
+</script>
+
+</body>
+</html>

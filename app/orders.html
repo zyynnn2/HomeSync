@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HomeSync - My Orders</title>
+<link rel="stylesheet" href="css/dashboard.css">
+<link rel="stylesheet" href="css/orders.css">
+<style>
+.table-row { display: flex; border-bottom: 1px solid #ddd; padding: 8px 0; }
+.table-cell { flex: 1; padding: 0 8px; display: flex; align-items: center; }
+.action-btn, .cancel-btn, .pay-btn { margin-right: 4px; padding: 4px 8px; cursor: pointer; }
+.status-pending { background-color: #f39c12; color: #fff; padding: 2px 6px; border-radius: 4px; font-size:0.9em;}
+.status-processing { background-color: #3498db; color:#fff; padding: 2px 6px; border-radius: 4px; font-size:0.9em;}
+.status-paid { background-color: #2ecc71; color:#fff; padding: 2px 6px; border-radius: 4px; font-size:0.9em;}
+</style>
+</head>
+<body>
+<div class="sidebar">
+<div class="logo"><span class="logo-home">Home</span><span class="logo-sync">Sync</span></div>
+<div class="profile-card">
+<div class="profile-avatar"></div>
+<div class="profile-name">Loading...</div>
+<div class="profile-role">Customer</div>
+</div>
+<div class="menu-section">
+<div class="menu-label">Main Menu</div>
+<div class="menu-item" onclick="goToPage('dashboard.html')"><span class="menu-icon">📊</span> Dashboard</div>
+<div class="menu-item" onclick="goToPage('product.html')"><span class="menu-icon">📦</span> Products</div>
+<div class="menu-item active" onclick="goToPage('orders.html')"><span class="menu-icon">📋</span> My Orders</div>
+</div>
+<div class="menu-section">
+<div class="menu-label">Account</div>
+<div class="menu-item" onclick="goToPage('profile.html')"><span class="menu-icon">👤</span> Profile</div>
+</div>
+<button class="sign-out" onclick="goToPage('index.html')"><span>🚪</span> Sign Out</button>
+</div>
+
+<div class="main-container">
+<div class="content">
+<div class="header">
+<div class="orders-header"><h1 class="page-title">My Orders</h1><button class="refresh-btn">Refresh</button></div>
+<div class="search-cart">
+<input type="text" class="search-bar" placeholder="Search orders...">
+<div class="cart-icon" onclick="toggleCart()">🛒<span class="cart-badge">0</span></div>
+</div>
+</div>
+
+<h2 class="section-title">Order History</h2>
+
+<div class="orders-table">
+<div class="table-header">
+<div class="table-header-cell">Order ID</div>
+<div class="table-header-cell">Date</div>
+<div class="table-header-cell">Items</div>
+<div class="table-header-cell">Total</div>
+<div class="table-header-cell">Status</div>
+<div class="table-header-cell">Action</div>
+</div>
+<div id="ordersContainer"></div>
+</div>
+</div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-app.js";
+import { getFirestore, doc, getDoc, collection, query, where, onSnapshot, updateDoc } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-auth.js";
+
+// Firebase config
+const firebaseConfig = {
+apiKey: "AIzaSyCtnRT0ftl4vJgCSRef5RuX8E5BRrW49lc",
+authDomain: "homesync-aa342.firebaseapp.com",
+projectId: "homesync-aa342",
+storageBucket: "homesync-aa342.firebasestorage.app",
+messagingSenderId: "848700134515",
+appId: "1:848700134515:web:e8def68b9862a19ebf4606"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const auth = getAuth(app);
+let currentUser;
+
+onAuthStateChanged(auth, async (user) => {
+if (!user) { alert("Please login!"); window.location.href = "login.html"; return; }
+currentUser = user;
+const userRef = doc(db, "users", user.uid);
+const userSnap = await getDoc(userRef);
+if (userSnap.exists()) {
+document.querySelector(".profile-name").textContent = userSnap.data().fullname;
+document.querySelector(".profile-role").textContent = "Customer";
+}
+loadOrders();
+});
+
+function loadOrders(){
+const ordersContainer = document.getElementById("ordersContainer");
+ordersContainer.innerHTML='';
+const ordersQuery = query(collection(db,"orders"), where("userId","==",currentUser.uid));
+
+onSnapshot(ordersQuery,(querySnap)=>{
+ordersContainer.innerHTML='';
+querySnap.forEach(docSnap=>{
+const order = docSnap.data();
+const orderId = docSnap.id;
+if(order.status.toLowerCase()==="cancelled") return; // skip cancelled
+const orderDate = order.timestamp?.toDate().toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})||"N/A";
+const itemsList = order.items.map(i=>`${i.name} x${i.qty}`).join(", ");
+const statusClass = order.status.toLowerCase().replace(" ","-");
+const row = document.createElement("div");
+row.classList.add("table-row");
+row.innerHTML=`
+<div class="table-cell order-id">${order.orderId}</div>
+<div class="table-cell order-date">${orderDate}</div>
+<div class="table-cell order-items">${itemsList}</div>
+<div class="table-cell order-total">₱${order.total}</div>
+<div class="table-cell"><span class="status-badge status-${statusClass}">${order.status}</span></div>
+<div class="table-cell">
+<button class="action-btn">View</button>
+${order.status.toLowerCase()==="pending"?'<button class="pay-btn">Pay</button>':''}
+<button class="cancel-btn">Cancel</button>
+</div>
+`;
+
+row.querySelector(".action-btn").onclick=()=>{
+const details=order.items.map(i=>`${i.name} x${i.qty} = ₱${i.price*i.qty}`).join("\n");
+alert(`Order ID: ${order.orderId}\nDate: ${orderDate}\nItems:\n${details}\nTotal: ₱${order.total}\nStatus: ${order.status}`);
+};
+
+row.querySelector(".cancel-btn").onclick=async()=>{
+if(confirm(`Cancel Order ${order.orderId}?`)){
+await updateDoc(doc(db,"orders",orderId),{status:"Cancelled"});
+row.remove(); // remove row from UI
+alert(`Order ${order.orderId} cancelled.`);
+}
+};
+
+const payBtn = row.querySelector(".pay-btn");
+if(payBtn){
+payBtn.onclick=async()=>{
+if(confirm(`Mark Order ${order.orderId} as Paid?`)){
+await updateDoc(doc(db,"orders",orderId),{status:"Processing"});
+alert(`Order ${order.orderId} is now Processing.`);
+}
+}
+}
+
+ordersContainer.appendChild(row);
+});
+});
+}
+
+// Sidebar nav
+window.goToPage=url=>window.location.href=url;
+document.querySelectorAll('.menu-item').forEach(item=>item.addEventListener('click',()=>{document.querySelectorAll('.menu-item').forEach(i=>i.classList.remove('active')); item.classList.add('active');}));
+
+// Search
+document.querySelector(".search-bar").addEventListener("input",function(){const term=this.value.toLowerCase(); document.querySelectorAll(".table-row").forEach(row=>{row.style.display=row.textContent.toLowerCase().includes(term)?"":"none";});});
+
+// Refresh
+document.querySelector(".refresh-btn").addEventListener("click",loadOrders);
+</script>
+</body>
+</html>

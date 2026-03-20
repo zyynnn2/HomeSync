@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HomeSync - Furniture Dashboard</title>
+    <link rel="stylesheet" href="css/dashboard.css">
+</head>
+<body>
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <div class="logo">
+            <span class="logo-home">Home</span><span class="logo-sync">Sync</span>
+        </div>
+
+        <div class="profile-card">
+            <div class="profile-avatar"></div>
+            <div class="profile-name">Loading...</div>
+            <div class="profile-role">Customer</div>
+        </div>
+
+        <div class="menu-section">
+            <div class="menu-label">Main Menu</div>
+            <div class="menu-item active" onclick="goToPage('dashboard.html')">
+                <span class="menu-icon">📊</span> Dashboard
+            </div>
+            <div class="menu-item" onclick="goToPage('product.html')">
+                <span class="menu-icon">📦</span> Products
+            </div>
+            <div class="menu-item" onclick="goToPage('orders.html')">
+                <span class="menu-icon">📋</span> My Orders
+            </div>
+        </div>
+
+        <div class="menu-section">
+            <div class="menu-label">Account</div>
+            <div class="menu-item" onclick="goToPage('profile.html')">
+                <span class="menu-icon">👤</span> Profile
+            </div>
+        
+        </div>
+
+        <button class="sign-out" onclick="goToPage('index.html')">
+            <span>🚪</span> Sign Out
+        </button>
+    </div>
+
+    <!-- Main Container -->
+    <div class="main-container">
+        <div class="content">
+            <!-- Header -->
+            <div class="header">
+                <h1 class="title">Dashboard</h1>
+                <div class="search-cart">
+                    <input type="text" class="search-bar" placeholder="Search furniture...">
+                    <div class="cart-icon" onclick="toggleCart()">
+                        🛒
+                        <span class="cart-badge">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="welcome-card">
+    <h2 class="welcome-title">Welcome back!</h2>
+    <p class="welcome-text">
+        Discover our latest collection of premium furniture for your home.<br>
+        New arrivals just added.
+    </p>
+    <button class="browse-btn" onclick="goToProducts()">Browse Collection →</button>
+</div>
+
+<script>
+  // Function to navigate to products page
+  function goToProducts() {
+      window.location.href = 'product.html';
+  }
+</script>
+
+            <!-- Stats -->
+            <div class="stats-container">
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <div class="stat-label">Total Orders</div>
+                        <div class="stat-icon">🍽️</div>
+                    </div>
+                    <div class="stat-value">0</div>
+                    <div class="stat-subtext">Lifetime purchases</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <div class="stat-label">Total Spent</div>
+                        <div class="stat-icon">🎁</div>
+                    </div>
+                    <div class="stat-value">₱0</div>
+                    <div class="stat-subtext">Across all orders</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <div class="stat-label">Member Since</div>
+                        <div class="stat-icon">🎉</div>
+                    </div>
+                    <div class="stat-value">2026</div>
+                    <div class="stat-subtext">Year joined</div>
+                </div>
+            </div>
+
+            
+
+        <!-- Shopping Cart Sidebar -->
+        <div class="cart-sidebar" id="cartSidebar" style="display: none;">
+            <div class="cart-header">
+                <h2 class="cart-title">Shopping Cart</h2>
+                <button class="close-btn" onclick="toggleCart()">✕</button>
+            </div>
+
+            <div class="cart-items">
+                <!-- Empty cart initially -->
+            </div>
+
+            <div class="cart-summary">
+                <div class="summary-row">
+                    <span>Subtotal:</span>
+                    <span>₱0</span>
+                </div>
+                <div class="summary-row">
+                    <span>Shipping:</span>
+                    <span>₱0</span>
+                </div>
+                <div class="summary-row total">
+                    <span>Total:</span>
+                    <span>₱0</span>
+                </div>
+                <button class="checkout-btn">Proceed to Checkout</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase + Dashboard JS -->
+    <script type="module" src="js/dashboard.js"></script>
+</body>
+</html>

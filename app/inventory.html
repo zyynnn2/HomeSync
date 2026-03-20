@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HomeSync - Inventory Management</title>
+<link rel="stylesheet" href="css/dashboard.css">
+<link rel="stylesheet" href="css/inventory.css">
+
+<style>
+/* Modal styling */
+.modal {
+    display: none;
+    position: fixed;
+    top:0; left:0;
+    width:100%; height:100%;
+    background: rgba(0,0,0,0.5);
+    justify-content: center;
+    align-items: center;
+}
+.modal-content {
+    background:#fff;
+    padding:20px;
+    border-radius:10px;
+    width:300px;
+}
+.modal-content input {
+    width: 100%;
+    margin:5px 0;
+}
+.status-badge {
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 0.9em;
+    color: #fff;
+}
+.status-reorder { background: #e74c3c; }
+.status-low { background: #f39c12; }
+.status-adequate { background: #27ae60; }
+.table-data-row { display: flex; align-items:center; }
+.table-cell { padding: 8px; flex: 1; border-bottom: 1px solid #ddd; }
+.table-header-row { display: flex; font-weight: bold; border-bottom: 2px solid #333; }
+.table-header-cell { padding: 8px; flex: 1; }
+.edit-btn, .delete-btn { margin-right: 4px; }
+.product-thumb { width:50px; height:50px; object-fit:cover; border-radius:5px; }
+</style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<div class="sidebar">
+    <div class="logo"><span class="logo-home">Home</span><span class="logo-sync">Sync</span></div>
+    <div class="profile-card">
+        <div class="profile-avatar">MS</div>
+        <div class="profile-name">Michael Smith</div>
+        <div class="profile-role">Shop Manager</div>
+    </div>
+    <div class="menu-section">
+        <div class="menu-label">Management</div>
+        <div class="menu-item" onclick="goToPage('admin-dashboard.html')"><span class="menu-icon">📊</span> Dashboard</div>
+        <div class="menu-item active" onclick="goToPage('inventory.html')"><span class="menu-icon">📦</span> Inventory</div>
+        <div class="menu-item" onclick="goToPage('order.html')"><span class="menu-icon">📋</span> Orders</div>
+        <div class="menu-item" onclick="goToPage('customer-management.html')"><span class="menu-icon">👥</span> Customers</div>
+    </div>
+    <button class="sign-out" onclick="goToPage('index.html')"><span>🚪</span> Sign Out</button>
+</div>
+
+<!-- Main container -->
+<div class="main-container">
+<div class="content">
+    <div class="header">
+        <h1 class="page-title">Inventory Management</h1>
+        <div class="search-cart">
+            <input type="text" class="search-bar" placeholder="Search products...">
+        </div>
+    </div>
+
+    <!-- Inventory Stats -->
+    <div class="inventory-stats">
+        <div class="inventory-stat-card">
+            <div class="stat-header"><div class="stat-label">Total Items</div><div class="stat-icon">📦</div></div>
+            <div class="stat-value" id="totalItems">0</div>
+            <div class="stat-subtext">Units in stock</div>
+        </div>
+        <div class="inventory-stat-card">
+            <div class="stat-header"><div class="stat-label">Total Value</div><div class="stat-icon">💰</div></div>
+            <div class="stat-value" id="totalValue">₱0</div>
+            <div class="stat-subtext">Inventory value</div>
+        </div>
+        <div class="inventory-stat-card">
+            <div class="stat-header"><div class="stat-label">Low Stock</div><div class="stat-icon">⚠️</div></div>
+            <div class="stat-value" id="lowStock">0</div>
+            <div class="stat-subtext">Items below minimum</div>
+        </div>
+    </div>
+
+    <!-- Inventory Table -->
+    <div class="inventory-section">
+        <div class="section-header">
+            <h2 class="section-title">Current Inventory</h2>
+            <div class="section-actions">
+                <button class="export-btn">Export</button>
+                <button class="add-product-btn" id="openModalBtn">+ Add Product</button>
+            </div>
+        </div>
+
+        <div class="inventory-table" id="inventoryTable">
+            <div class="table-header-row">
+                <div class="table-header-cell">Image</div>
+                <div class="table-header-cell">SKU</div>
+                <div class="table-header-cell">Product</div>
+                <div class="table-header-cell">Category</div>
+                <div class="table-header-cell">Stock</div>
+                <div class="table-header-cell">Min Level</div>
+                <div class="table-header-cell">Max Level</div>
+                <div class="table-header-cell">Price</div>
+                <div class="table-header-cell">Status</div>
+                <div class="table-header-cell">Actions</div>
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+
+<!-- Modal -->
+<div class="modal" id="productModal">
+<div class="modal-content">
+<h3 id="modalTitle">Add Product</h3>
+<input type="text" id="name" placeholder="Product Name">
+<input type="text" id="category" placeholder="Category">
+<input type="number" id="stock" placeholder="Stock">
+<input type="number" id="min" placeholder="Min Level">
+<input type="number" id="max" placeholder="Max Level">
+<input type="number" id="price" placeholder="Price">
+<input type="text" id="sku" placeholder="SKU" readonly>
+<input type="file" id="imageFile" accept="image/*">
+<img id="imagePreview" src="" alt="Preview" style="width:100%;margin-top:5px;display:none;border-radius:5px;">
+<button id="saveProduct">Save</button>
+<button id="cancelProduct">Cancel</button>
+</div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-app.js";
+import { getFirestore, collection, addDoc, doc, deleteDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js";
+import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-storage.js";
+
+// Firebase config
+const firebaseConfig = {
+    apiKey: "aSyCtnRT0ftl4vJgCSRef5RuX8E5BRrW49lc",
+    authDomain: "homesync-aa342.firebaseapp.com",
+    projectId: "homesync-aa342",
+    storageBucket: "homesync-aa342.appspot.com"
+};
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const storage = getStorage(app);
+
+const inventoryTable = document.getElementById("inventoryTable");
+const productModal = document.getElementById("productModal");
+const openModalBtn = document.getElementById("openModalBtn");
+const saveBtn = document.getElementById("saveProduct");
+const cancelBtn = document.getElementById("cancelProduct");
+const modalTitle = document.getElementById("modalTitle");
+
+let editId = null;
+
+// Single goToPage function
+window.goToPage = function(url) { window.location.href = url; };
+
+// Open modal
+openModalBtn.onclick = () => {
+    modalTitle.textContent = "Add Product";
+    clearModal();
+    generateSKU();
+    productModal.style.display = "flex";
+};
+
+// Cancel modal
+cancelBtn.onclick = () => {
+    productModal.style.display = "none";
+    editId = null;
+    clearModal();
+    document.getElementById("imagePreview").style.display = "none";
+};
+
+// Clear modal inputs
+function clearModal() {
+    ["name","category","stock","min","max","price","sku"].forEach(id => document.getElementById(id).value="");
+    document.getElementById("imageFile").value="";
+    document.getElementById("imagePreview").style.display="none";
+}
+
+// Generate SKU dynamically based on category
+function generateSKU() {
+    const category = document.getElementById("category").value || "GEN";
+    const prefix = category.substring(0,3).toUpperCase();
+    const uniqueId = Date.now().toString().slice(-4);
+    document.getElementById("sku").value = `SKU-${prefix}-${uniqueId}`;
+}
+
+// Update SKU if category changes
+document.getElementById("category").addEventListener("input", generateSKU);
+
+// Preview selected image
+document.getElementById("imageFile").addEventListener("change", function() {
+    const file = this.files[0];
+    if(file){
+        const reader = new FileReader();
+        reader.onload = function(e){
+            const preview = document.getElementById("imagePreview");
+            preview.src = e.target.result;
+            preview.style.display = "block";
+        };
+        reader.readAsDataURL(file);
+    }
+});
+
+// Real-time listener to fetch Firestore data
+onSnapshot(collection(db, "products"), (snapshot) => {
+    inventoryTable.querySelectorAll(".table-data-row").forEach(r => r.remove());
+    let totalItems = 0, totalValue = 0, lowStock = 0;
+
+    snapshot.forEach(docSnap => {
+        const data = docSnap.data();
+        const id = docSnap.id;
+        totalItems += Number(data.stock);
+        totalValue += Number(data.stock) * Number(data.price);
+        if (data.stock <= data.min) lowStock++;
+
+        const row = document.createElement("div");
+        row.classList.add("table-data-row");
+        row.innerHTML = `
+            <div class="table-cell"><img class="product-thumb" src="${data.image || ''}" alt="product"></div>
+            <div class="table-cell">${data.sku || ""}</div>
+            <div class="table-cell product-name">${data.name}</div>
+            <div class="table-cell">${data.category}</div>
+            <div class="table-cell">${data.stock}</div>
+            <div class="table-cell">${data.min}</div>
+            <div class="table-cell">${data.max}</div>
+            <div class="table-cell">₱${data.price}</div>
+            <div class="table-cell">
+                <span class="status-badge ${
+                    data.stock <= data.min ? "status-reorder" :
+                    data.stock <= data.max/2 ? "status-low" : "status-adequate"
+                }">
+                    ${data.stock <= data.min ? "Reorder" : data.stock <= data.max/2 ? "Low Stock" : "Adequate"}
+                </span>
+            </div>
+            <div class="table-cell">
+                <button class="edit-btn">Edit</button>
+                <button class="delete-btn">Delete</button>
+            </div>
+        `;
+        inventoryTable.appendChild(row);
+
+        // Edit product
+        row.querySelector(".edit-btn").onclick = () => {
+            editId = id;
+            modalTitle.textContent = "Edit Product";
+            ["name","category","stock","min","max","price","sku"].forEach(field => {
+                document.getElementById(field).value = data[field] || "";
+            });
+            if(data.image){
+                const preview = document.getElementById("imagePreview");
+                preview.src = data.image;
+                preview.style.display = "block";
+            }
+            productModal.style.display = "flex";
+        };
+
+        // Delete product
+        row.querySelector(".delete-btn").onclick = async () => {
+            if(confirm(`Delete ${data.name}?`)) await deleteDoc(doc(db,"products",id));
+        };
+    });
+
+    document.getElementById("totalItems").textContent = totalItems;
+    document.getElementById("totalValue").textContent = `₱${totalValue}`;
+    document.getElementById("lowStock").textContent = lowStock;
+});
+
+// Save/Add product with image upload
+saveBtn.onclick = async () => {
+    const fileInput = document.getElementById("imageFile");
+    let imageUrl = "";
+
+    if(fileInput.files.length > 0){
+        const file = fileInput.files[0];
+        const storageRef = ref(storage, 'product-images/' + Date.now() + '-' + file.name);
+        await uploadBytes(storageRef, file);
+        imageUrl = await getDownloadURL(storageRef);
+    }
+
+    const productData = {
+        name: document.getElementById("name").value,
+        category: document.getElementById("category").value,
+        stock: Number(document.getElementById("stock").value),
+        min: Number(document.getElementById("min").value),
+        max: Number(document.getElementById("max").value),
+        price: Number(document.getElementById("price").value),
+        sku: document.getElementById("sku").value,
+        image: imageUrl
+    };
+
+    if(!productData.name || !productData.category) {
+        alert("Fill all required fields");
+        return;
+    }
+
+    if(editId) {
+        await updateDoc(doc(db,"products",editId), productData);
+        editId = null;
+    } else {
+        await addDoc(collection(db,"products"), productData);
+    }
+
+    productModal.style.display = "none";
+    clearModal();
+};
+
+// Search
+document.querySelector('.search-bar').addEventListener('input', function() {
+    const term = this.value.toLowerCase();
+    document.querySelectorAll('.table-data-row').forEach(row => {
+        row.style.display = row.textContent.toLowerCase().includes(term) ? '' : 'none';
+    });
+});
+</script>
+</body>
+</html>

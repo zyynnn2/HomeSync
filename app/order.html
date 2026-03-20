@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HomeSync - Order Management</title>
+    <link rel="stylesheet" href="css/dashboard.css">
+    <link rel="stylesheet" href="css/order.css">
+    <style>
+        /* Modal styling */
+        .modal {
+            position: fixed;
+            top:0; left:0; right:0; bottom:0;
+            background: rgba(0,0,0,0.5);
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            z-index:1000;
+        }
+        .modal-content {
+            background:#fff;
+            padding:20px;
+            border-radius:8px;
+            max-width:500px;
+            width:90%;
+            position:relative;
+        }
+        .close-btn {
+            position:absolute;
+            top:10px;
+            right:15px;
+            cursor:pointer;
+            font-size:20px;
+        }
+        .modal-actions button {
+            margin:5px;
+            padding:5px 10px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Sidebar (Admin Manager) -->
+    <div class="sidebar">
+        <div class="logo">
+            <span class="logo-home">Home</span><span class="logo-sync">Sync</span>
+        </div>
+
+        <div class="profile-card">
+            <div class="profile-avatar">MS</div>
+            <div class="profile-name">Michael Smith</div>
+            <div class="profile-role">Shop Manager</div>
+        </div>
+
+        <div class="menu-section">
+            <div class="menu-label">Management</div>
+            <div class="menu-item" onclick="goToPage('admin-dashboard.html')">
+                <span class="menu-icon">📊</span> Dashboard
+            </div>
+            <div class="menu-item" onclick="goToPage('inventory.html')">
+                <span class="menu-icon">📦</span> Inventory
+            </div>
+            <div class="menu-item active" onclick="goToPage('order.html')">
+                <span class="menu-icon">📋</span> Orders
+            </div>
+            <div class="menu-item" onclick="goToPage('customer-management.html')">
+                <span class="menu-icon">👥</span> Customers
+            </div>
+        </div>
+
+        <div class="menu-section">
+            
+            
+        </div>
+
+        <button class="sign-out" onclick="goToPage('index.html')">
+            <span>🚪</span> Sign Out
+        </button>
+    </div>
+
+    <!-- Main Container -->
+    <div class="main-container">
+        <div class="content">
+            <div class="header">
+                <h1 class="page-title">Order Management</h1>
+                <div class="search-cart">
+                    <input type="text" class="search-bar" placeholder="Search orders...">
+                    <button class="filter-btn">Filter</button>
+                </div>
+            </div>
+
+            <!-- Order Stats -->
+            <div class="order-stats">
+                <div class="order-stat-card">
+                    <div class="stat-header">
+                        <div class="stat-label">Total Orders</div>
+                        <div class="stat-icon">📋</div>
+                    </div>
+                    <div class="stat-value">0</div>
+                    <div class="stat-subtext">All time</div>
+                </div>
+
+                <div class="order-stat-card">
+                    <div class="stat-header">
+                        <div class="stat-label">Pending</div>
+                        <div class="stat-icon">⏳</div>
+                    </div>
+                    <div class="stat-value">0</div>
+                    <div class="stat-subtext">Awaiting processing</div>
+                </div>
+
+                <div class="order-stat-card">
+                    <div class="stat-header">
+                        <div class="stat-label">Processing</div>
+                        <div class="stat-icon">⚙️</div>
+                    </div>
+                    <div class="stat-value">0</div>
+                    <div class="stat-subtext">In progress</div>
+                </div>
+
+                <div class="order-stat-card">
+                    <div class="stat-header">
+                        <div class="stat-label">Shipped</div>
+                        <div class="stat-icon">🚚</div>
+                    </div>
+                    <div class="stat-value">0</div>
+                    <div class="stat-subtext">In transit</div>
+                </div>
+            </div>
+
+            <!-- Orders Table -->
+            <div class="orders-section">
+                <div class="section-header">
+                    <h2 class="section-title">All Orders</h2>
+                    <div class="section-actions">
+                        <button class="export-csv-btn">Export CSV</button>
+                    </div>
+                </div>
+
+                <div class="orders-table">
+                    <div class="table-header-row">
+                        <div class="table-header-cell">Order ID</div>
+                        <div class="table-header-cell">Customer</div>
+                        <div class="table-header-cell">Date</div>
+                        <div class="table-header-cell">Items</div>
+                        <div class="table-header-cell">Total</div>
+                        <div class="table-header-cell">Status</div>
+                        <div class="table-header-cell">Payment</div>
+                        <div class="table-header-cell">Actions</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-app.js";
+import { getFirestore, collection, query, orderBy, onSnapshot, getDoc, doc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js";
+
+// Firebase config
+const firebaseConfig = {
+    apiKey: "AIzaSyCtnRT0ftl4vJgCSRef5RuX8E5BRrW49lc",
+    authDomain: "homesync-aa342.firebaseapp.com",
+    projectId: "homesync-aa342",
+    storageBucket: "homesync-aa342.firebasestorage.app",
+    messagingSenderId: "848700134515",
+    appId: "1:848700134515:web:e8def68b9862a19ebf4606"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+// Containers
+const totalOrdersEl = document.querySelector('.order-stat-card .stat-value');
+const pendingEl = document.querySelectorAll('.order-stat-card')[1].querySelector('.stat-value');
+const processingEl = document.querySelectorAll('.order-stat-card')[2].querySelector('.stat-value');
+const shippedEl = document.querySelectorAll('.order-stat-card')[3].querySelector('.stat-value');
+const ordersTableContainer = document.querySelector('.orders-table');
+
+// Modal elements
+let currentOrderDocId = null;
+const modal = document.createElement('div');
+modal.className = 'modal';
+modal.style.display = 'none';
+modal.innerHTML = `
+    <div class="modal-content">
+        <span class="close-btn">&times;</span>
+        <h2>Order Details</h2>
+        <div id="modalOrderDetails"></div>
+        <div class="modal-actions">
+            <button id="statusDelivering">Delivering</button>
+            <button id="statusShipped">Shipped</button>
+            <button id="statusCancel">Cancelled</button>
+        </div>
+    </div>
+`;
+document.body.appendChild(modal);
+
+const modalDetails = document.getElementById("modalOrderDetails");
+const closeModalBtn = modal.querySelector(".close-btn");
+closeModalBtn.onclick = () => modal.style.display = "none";
+
+function formatDate(timestamp) {
+    return timestamp?.toDate().toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric"
+    }) || "N/A";
+}
+
+// Open modal
+function openOrderModal(order, customerName, docId) {
+    currentOrderDocId = docId;
+    const itemsList = order.items.map(i => `${i.name} x${i.qty} = ₱${i.price * i.qty}`).join("<br>");
+    const shippingInfo = order.shippingAddress || {};
+    const address = typeof shippingInfo === "string"
+        ? shippingInfo
+        : `${shippingInfo.street || ""}, ${shippingInfo.city || ""}, ${shippingInfo.zip || ""}`;
+    modalDetails.innerHTML = `
+        <strong>Order ID:</strong> ${order.orderId} <br>
+        <strong>Customer:</strong> ${customerName} <br>
+        <strong>Date:</strong> ${formatDate(order.timestamp)} <br>
+        <strong>Items:</strong><br> ${itemsList} <br>
+        <strong>Total:</strong> ₱${order.total} <br>
+        <strong>Status:</strong> ${order.status} <br>
+        <strong>Payment:</strong> ${order.paymentStatus || "Pending"} <br>
+        <strong>Shipping Address:</strong> ${address} <br>
+    `;
+    modal.style.display = 'flex';
+}
+
+// Update status
+async function updateOrderStatus(newStatus) {
+    if (!currentOrderDocId) return;
+    try {
+        const orderRef = doc(db, "orders", currentOrderDocId);
+        await updateDoc(orderRef, { status: newStatus });
+        modal.style.display = 'none';
+    } catch (err) {
+        console.error(err);
+        alert("Failed to update status.");
+    }
+}
+
+document.getElementById("statusDelivering").onclick = () => updateOrderStatus("Delivering");
+document.getElementById("statusShipped").onclick = () => updateOrderStatus("Shipped");
+document.getElementById("statusCancel").onclick = () => updateOrderStatus("Cancelled");
+
+// Remove cancelled order
+async function removeCancelledOrder(docId) {
+    try {
+        const orderRef = doc(db, "orders", docId);
+        await deleteDoc(orderRef);
+        alert("Cancelled order removed from the system.");
+    } catch (err) {
+        console.error(err);
+        alert("Failed to remove the cancelled order.");
+    }
+}
+window.goToPage = function(url) {
+  window.location.href = url;
+};
+// Load orders
+function loadOrdersAdmin() {
+    const ordersQuery = query(collection(db, "orders"), orderBy("timestamp", "desc"));
+    onSnapshot(ordersQuery, async snapshot => {
+        const orders = [];
+        let pendingCount = 0, processingCount = 0, shippedCount = 0;
+        ordersTableContainer.querySelectorAll('.table-data-row').forEach(r => r.remove());
+        for (let docSnap of snapshot.docs) {
+            const order = docSnap.data();
+            const docId = docSnap.id;
+
+            // Auto update status if paid
+            if (order.paymentStatus && order.paymentStatus.toLowerCase() === "paid" && order.status.toLowerCase() === "pending") {
+                const orderRef = doc(db, "orders", docId);
+                await updateDoc(orderRef, { status: "Processing" });
+                order.status = "Processing"; // update local object
+            }
+
+            orders.push({ id: docId, ...order });
+
+            switch (order.status.toLowerCase()) {
+                case "pending": pendingCount++; break;
+                case "processing": processingCount++; break;
+                case "shipped": shippedCount++; break;
+            }
+
+            const userRef = doc(db, "users", order.userId);
+            const userSnap = await getDoc(userRef);
+            const customerName = userSnap.exists() ? userSnap.data().fullname : "Unknown";
+
+            const itemsList = order.items.map(i => `${i.name} x${i.qty}`).join(", ");
+            const statusClass = order.status.toLowerCase().replace(" ", "-");
+
+            const row = document.createElement('div');
+            row.className = 'table-data-row';
+            row.innerHTML = `
+                <div class="table-cell order-id">${order.orderId}</div>
+                <div class="table-cell customer-name">${customerName}</div>
+                <div class="table-cell order-date">${formatDate(order.timestamp)}</div>
+                <div class="table-cell items-count">${itemsList}</div>
+                <div class="table-cell order-total">₱${order.total}</div>
+                <div class="table-cell">
+                    <span class="status-badge status-${statusClass}">${order.status}</span>
+                </div>
+                <div class="table-cell">
+                    <span class="payment-status payment-${statusClass}">${order.paymentStatus || "Pending"}</span>
+                </div>
+                <div class="table-cell">
+                    <div class="action-buttons">
+                        <button class="action-btn view-btn">View</button>
+                        ${order.status.toLowerCase() === "cancelled" ? 
+                            '<button class="cancel-x-btn">❌</button>' : ''}
+                    </div>
+                </div>
+            `;
+
+            row.querySelector('.view-btn').onclick = () => openOrderModal(order, customerName, docId);
+
+            // Add functionality to remove cancelled order
+            const cancelXBtn = row.querySelector('.cancel-x-btn');
+            if (cancelXBtn) {
+                cancelXBtn.onclick = () => removeCancelledOrder(docId);
+            }
+
+            ordersTableContainer.appendChild(row);
+        }
+        totalOrdersEl.textContent = orders.length;
+        pendingEl.textContent = pendingCount;
+        processingEl.textContent = processingCount;
+        shippedEl.textContent = shippedCount;
+    });
+}
+
+loadOrdersAdmin();
+</script>
+</body>
+</html>

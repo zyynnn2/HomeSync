@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HomeSync - Customer Management</title>
+    <link rel="stylesheet" href="css/dashboard.css">
+    <link rel="stylesheet" href="css/customer-management.css">
+</head>
+<body>
+    <!-- Sidebar (Admin Manager) -->
+    <div class="sidebar">
+        <div class="logo">
+            <span class="logo-home">Home</span><span class="logo-sync">Sync</span>
+        </div>
+
+        <div class="profile-card">
+            <div class="profile-avatar">MS</div>
+            <div class="profile-name">Michael Smith</div>
+            <div class="profile-role">Shop Manager</div>
+        </div>
+
+        <div class="menu-section">
+    <div class="menu-label">Management</div>
+    <div class="menu-item" onclick="goToPage('admin-dashboard.html')">
+        <span class="menu-icon">📊</span> Dashboard
+    </div>
+    <div class="menu-item" onclick="goToPage('inventory.html')">
+        <span class="menu-icon">📦</span> Inventory
+    </div>
+    <div class="menu-item" onclick="goToPage('order.html')">
+        <span class="menu-icon">📋</span> Orders
+    </div>
+    <div class="menu-item active" onclick="goToPage('customer-management.html')">
+        <span class="menu-icon">👥</span> Customers
+    </div>
+</div>
+
+<div class="menu-section">
+    
+    
+</div>
+
+<button class="sign-out" onclick="goToPage('index.html')">
+    <span>🚪</span> Sign Out
+</button>
+    </div>
+
+    <!-- Main Container -->
+    <div class="main-container">
+        <!-- Content -->
+        <div class="content">
+            <div class="header">
+                <h1 class="page-title">Customer Management</h1>
+                <div class="search-cart">
+                    <input type="text" class="search-bar" placeholder="Search customers...">
+                    <button class="add-customer-btn">+ Add Customer</button>
+                </div>
+            </div>
+
+            <!-- All Customers Section -->
+            <div class="customers-section">
+                <div class="section-header">
+                    <h2 class="section-title">All Customers</h2>
+                    <button class="export-btn">Export</button>
+                </div>
+
+                <div class="customers-table">
+                    <div class="table-header-row">
+                        <div class="table-header-cell">Customer ID</div>
+                        <div class="table-header-cell">Name</div>
+                        <div class="table-header-cell">Email</div>
+                        <div class="table-header-cell">Orders</div>
+                        <div class="table-header-cell">Total Spent</div>
+                        <div class="table-header-cell">Joined</div>
+                        <div class="table-header-cell">Status</div>
+                        <div class="table-header-cell">Actions</div>
+                    </div>
+
+            
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-app.js";
+import { getFirestore, collection, getDocs, doc, getDoc } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-auth.js";
+
+// ---------------- FIREBASE CONFIG ----------------
+const firebaseConfig = {
+    apiKey: "AIzaSyCtnRT0ftl4vJgCSRef5RuX8E5BRrW49lc",
+    authDomain: "homesync-aa342.firebaseapp.com",
+    projectId: "homesync-aa342",
+    storageBucket: "homesync-aa342.firebasestorage.app",
+    messagingSenderId: "848700134515",
+    appId: "1:848700134515:web:e8def68b9862a19ebf4606"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const auth = getAuth(app);
+
+// ---------------- AUTH CHECK ----------------
+onAuthStateChanged(auth, user => {
+    if (!user) {
+        alert("Please login first!");
+        window.location.href = "login.html";
+        return;
+    }
+    loadCustomers();
+});
+
+// ---------------- LOAD CUSTOMERS ----------------
+async function loadCustomers() {
+    const table = document.querySelector(".customers-table");
+    
+    // Remove existing data rows first
+    document.querySelectorAll(".table-data-row").forEach(row => row.remove());
+
+    const customersSnapshot = await getDocs(collection(db, "users"));
+
+    customersSnapshot.forEach(docSnap => {
+        const data = docSnap.data();
+
+        // Determine status badge
+        let status = "Offline";
+        let badgeClass = "status-offline";
+        if (data.isOnline) {
+            status = "Online";
+            badgeClass = "status-active";
+        }
+        if (data.role && data.role.toLowerCase() === "vip") {
+            status = "VIP";
+            badgeClass = "status-vip";
+        }
+
+        // Create row
+        const row = document.createElement("div");
+        row.classList.add("table-data-row");
+        row.innerHTML = `
+            <div class="table-cell"><div class="customer-id">${data.customerID || docSnap.id}</div></div>
+            <div class="table-cell"><div class="customer-name">${data.fullname || "N/A"}</div></div>
+            <div class="table-cell"><div class="customer-email">${data.email || "N/A"}</div></div>
+            <div class="table-cell"><div class="orders-count">${data.orders || 0}</div></div>
+            <div class="table-cell"><div class="total-spent">₱${data.totalSpent || 0}</div></div>
+            <div class="table-cell"><div class="join-date">${data.joined || "N/A"}</div></div>
+            <div class="table-cell"><span class="status-badge ${badgeClass}">${status}</span></div>
+            <div class="table-cell">
+                <div class="action-buttons">
+                    <button class="action-btn">View</button>
+                    <button class="action-btn">Contact</button>
+                </div>
+            </div>
+        `;
+
+        table.appendChild(row);
+    });
+
+    // Attach actions
+    document.querySelectorAll(".action-btn").forEach(btn => {
+        btn.addEventListener("click", function() {
+            const action = this.textContent.trim();
+            const customerName = this.closest(".table-data-row").querySelector(".customer-name").textContent;
+            alert(`${action} for customer: ${customerName}`);
+        });
+    });
+}
+
+// ---------------- NAVIGATION ----------------
+window.goToPage = (url) => window.location.href = url;
+
+// ---------------- SEARCH ----------------
+document.querySelector('.search-bar').addEventListener('input', function() {
+    const searchTerm = this.value.toLowerCase();
+    document.querySelectorAll('.table-data-row').forEach(row => {
+        const content = row.textContent.toLowerCase();
+        row.style.display = content.includes(searchTerm) ? "" : "none";
+    });
+});
+
+// ---------------- ADD / EXPORT BUTTONS ----------------
+document.querySelector('.add-customer-btn').addEventListener('click', () => alert('Add new customer form'));
+document.querySelector('.export-btn').addEventListener('click', () => alert('Export customers as CSV/Excel'));
+
+// ---------------- MENU ACTIVE ----------------
+document.querySelectorAll('.menu-item').forEach(item => {
+    item.addEventListener('click', function() {
+        document.querySelectorAll('.menu-item').forEach(i => i.classList.remove('active'));
+        this.classList.add('active');
+    });
+});
+</script>
+</body>
+</html>

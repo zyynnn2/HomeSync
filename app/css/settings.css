@@ -1,0 +1,238 @@
+.page-title {
+            font-size: 28px;
+            font-weight: 600;
+            color: #1a1a1a;
+            margin-bottom: 32px;
+        }
+
+        /* Settings Container */
+        .settings-container {
+            max-width: 1000px;
+        }
+
+        /* Settings Section */
+        .settings-section {
+            background-color: white;
+            border-radius: 12px;
+            border: 1px solid #e0e0e0;
+            padding: 32px;
+            margin-bottom: 24px;
+        }
+
+        .settings-section-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1a1a1a;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        /* Setting Item */
+        .setting-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 0;
+            border-bottom: 1px solid #f5f5f5;
+        }
+
+        .setting-item:last-child {
+            border-bottom: none;
+        }
+
+        .setting-label {
+            flex: 1;
+        }
+
+        .setting-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #1a1a1a;
+            margin-bottom: 4px;
+        }
+
+        .setting-description {
+            font-size: 12px;
+            color: #999;
+        }
+
+        /* Toggle Switch */
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 28px;
+        }
+
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: 0.3s;
+            border-radius: 28px;
+        }
+
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 24px;
+            width: 24px;
+            left: 2px;
+            bottom: 2px;
+            background-color: white;
+            transition: 0.3s;
+            border-radius: 50%;
+        }
+
+        input:checked + .toggle-slider {
+            background-color: #2d5a4f;
+        }
+
+        input:checked + .toggle-slider:before {
+            transform: translateX(22px);
+        }
+
+        /* Setting Value */
+        .setting-value {
+            font-size: 14px;
+            color: #999;
+            text-align: right;
+        }
+
+        /* Action Button */
+        .action-btn {
+            background-color: white;
+            border: 1px solid #e0e0e0;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            color: #555;
+            transition: all 0.3s ease;
+        }
+
+        .action-btn:hover {
+            background-color: #f5f5f5;
+            border-color: #2d5a4f;
+            color: #2d5a4f;
+        }
+
+        /* Payment Method Item */
+        .payment-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px;
+            background-color: #f9f9f9;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            border: 1px solid #e0e0e0;
+        }
+
+        .payment-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex: 1;
+        }
+
+        .payment-icon {
+            font-size: 24px;
+        }
+
+        .payment-details {
+            flex: 1;
+        }
+
+        .payment-name {
+            font-size: 14px;
+            font-weight: 600;
+            color: #1a1a1a;
+            margin-bottom: 4px;
+        }
+
+        .payment-expiry {
+            font-size: 12px;
+            color: #999;
+        }
+
+        /* Add Payment Section */
+        .add-payment {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 16px;
+            background-color: #f5f5f5;
+            border-radius: 8px;
+            border: 1px dashed #e0e0e0;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .add-payment:hover {
+            background-color: #f0f0f0;
+            border-color: #2d5a4f;
+        }
+
+        .add-payment-icon {
+            font-size: 18px;
+            color: #2d5a4f;
+        }
+
+        .add-payment-text {
+            font-size: 14px;
+            font-weight: 600;
+            color: #2d5a4f;
+        }
+
+        .add-btn {
+            background-color: white;
+            border: 1px solid #e0e0e0;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            color: #555;
+            transition: all 0.3s ease;
+            margin-left: auto;
+        }
+
+        .add-btn:hover {
+            background-color: #f5f5f5;
+            border-color: #2d5a4f;
+            color: #2d5a4f;
+        }
+
+        /* Save Button */
+        .save-all-btn {
+            background-color: #2d5a4f;
+            color: white;
+            border: none;
+            padding: 14px 32px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        .save-all-btn:hover {
+            background-color: #1f3f38;
+        }
+
+        .save-all-btn:active {
+            transform: scale(0.98);
+        }
